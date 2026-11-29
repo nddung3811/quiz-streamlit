@@ -1,6 +1,7 @@
 import json
 
 import streamlit as st
+from questions import validate_questions
 
 st.set_page_config(page_title="Quiz Demo", layout="wide")
 
@@ -76,20 +77,20 @@ st.title("Exam Questions - Streamlit Demo")
 
 st.markdown("### Bước 1. Nhập JSON đề thi")
 
-example_json = """
-[
-  {
-    "id": ID của câu hỏi (số nguyên dương lớn hơn 0),
-    "question": "Câu hỏi?",
-    "type": "single" hoặc "multiple",
-    "options": [
-    "Đáp án A", "Đáp án B", "Đáp án C", "Đáp án D", "Đáp án E", ... (danh sách các đáp án, không nhất định phải là 5, nên tuỳ câu hỏi mà quyết định nên có bao nhiêu đáp án)
+example_json = json.dumps(
+    [
+        {
+            "id": 1,
+            "question": "Kết quả của 2 + 2 là bao nhiêu?",
+            "type": "single",
+            "options": ["3", "4", "5"],
+            "explanations": ["Thử lại nhé.", "Đúng, 2 + 2 = 4.", "Thử lại nhé."],
+            "correct_answers": [1],
+        }
     ],
-    "explanations": ["Đúng, vì...", "Sai, vì..."],
-    "correct_answers": [danh sách INDEX  BẮT ĐẦU TỪ 0 của các đáp án đúng, chỉ một nếu type=="single", nhiều nếu type=="multiple"] 
-  }
-]
-""".strip()
+    ensure_ascii=False,
+    indent=2,
+)
 
 json_text = st.text_area(
     "Danh sách câu hỏi (JSON). Mỗi phần tử là một object gồm các trường: "
@@ -111,17 +112,11 @@ if "questions" not in st.session_state:
 
 if load_btn:
     try:
-        questions = json.loads(json_text)
-        assert isinstance(questions, list), "JSON phải là một list các câu hỏi."
-        # kiểm tra sơ bộ cấu trúc
-        for q in questions:
-            for field in ["question", "options", "correct_answers"]:
-                assert field in q, f"Thiếu trường '{field}' trong một câu hỏi."
+        questions = validate_questions(json.loads(json_text))
         st.session_state["questions"] = questions
         clear_answers()
         st.success("Đã tải đề thi thành công!")
-    except Exception as e:
-        st.session_state["questions"] = None
+    except (ValueError, TypeError) as e:
         st.error(f"Lỗi khi đọc JSON: {e}")
 
 
